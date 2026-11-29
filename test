@@ -12,4 +12,14 @@ reg add "HKLM\SOFTWARE\Policies\Microsoft\MicrosoftEdge\TabPreloader" /v AllowTa
 Set-ItemProperty -Path "HKCU:\Software\Microsoft\ScreenTint" -Name "TintType" -Value 2 -Type DWord -Force; Set-ItemProperty -Path "HKCU:\Software\Microsoft\ScreenTint" -Name "Active" -Value 1 -Type DWord -Force
 # Screen tint конец
 
+# 1. Отключить задачу планировщика (источник процесса CompatTelRunner.exe)
+Disable-ScheduledTask -TaskPath "\Microsoft\Windows\Application Experience\" -TaskName "Microsoft Compatibility Appraiser"
+
+# 2. Остановить и отключить службу телеметрии
+Stop-Service -Name "DiagTrack" -Force -ErrorAction SilentlyContinue
+Set-Service -Name "DiagTrack" -StartupType Disabled
+
+# 3. Установить минимальный уровень телеметрии в реестре (0 = Security/Off, 1 = Basic/Required)
+New-Item -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\DataCollection" -Force | Out-Null
+Set-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\DataCollection" -Name "AllowTelemetry" -Value 0 -Type DWord
 
