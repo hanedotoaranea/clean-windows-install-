@@ -19,7 +19,7 @@ Set-ItemProperty -Path "HKCU:\Software\Microsoft\ScreenTint" -Name "TintType" -V
 Disable-ScheduledTask -TaskPath "\Microsoft\Windows\Application Experience\" -TaskName "Microsoft Compatibility Appraiser"
 
 # 2. Остановить и отключить службу телеметрии
-Stop-Service -Name "DiagTrack" -Force -ErrorAction
+Stop-Service -Name "DiagTrack" -Force -ErrorAction SilentlyContinue
 Set-Service -Name "DiagTrack" -StartupType Disabled
 
 # 3. Установить минимальный уровень телеметрии в реестре (0 = Security/Off, 1 = Basic/Required)
