@@ -25,3 +25,7 @@ Set-Service -Name "DiagTrack" -StartupType Disabled
 # 3. Установить минимальный уровень телеметрии в реестре (0 = Security/Off, 1 = Basic/Required)
 New-Item -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\DataCollection" -Force | Out-Null
 Set-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\DataCollection" -Name "AllowTelemetry" -Value 0 -Type DWord
+# Включите автоматическое управление размером файла подкачки
+Set-CimInstance -ClassName Win32_ComputerSystem -Property @{AutomaticManagedPagefile=$true}
+Set-CimInstance -Query "SELECT * FROM Win32_PageFileSetting WHERE Name='C:\\pagefile.sys'" -Property @{InitialSize=0; MaximumSize=0}
+wmic computersystem set AutomaticManagedPagefile=True
