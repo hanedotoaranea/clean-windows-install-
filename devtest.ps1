@@ -114,9 +114,9 @@ reg add "HKLM\SOFTWARE\Policies\Microsoft\MicrosoftEdge\Main" /v AllowPrelaunch 
 reg add "HKLM\SOFTWARE\Policies\Microsoft\MicrosoftEdge\TabPreloader" /v PreventTabPreloading /t REG_DWORD /d 1 /f
 reg add "HKLM\SOFTWARE\Policies\Microsoft\MicrosoftEdge\TabPreloader" /v AllowTabPreloading /t REG_DWORD /d 0 /f
 # Отключение Edge конец
+
 # ============================================
 # 6. ОТКЛЮЧЕНИЕ СЛУЖБ
-# ИСПРАВЛЕНО: manual заменено на demand, удалены пустые строки
 # ============================================
 sc.exe config "AMD Crash Defender Service" start= demand
 sc.exe stop "AMD Crash Defender Service"
@@ -324,6 +324,7 @@ powershell -Command "Get-AppxPackage *Windows.DevHome* | Remove-AppxPackage -Err
 powershell -Command "Get-AppxPackage -AllUsers *windowsphone* | Remove-AppxPackage -ErrorAction SilentlyContinue"
 powershell -Command "Get-AppxPackage *windowsphone* | Remove-AppxPackage -ErrorAction SilentlyContinue"
 powershell -Command "Get-AppxPackage *Microsoft.YourPhone* | Remove-AppxPackage -ErrorAction SilentlyContinue"
+
 # Отключаем скачивание драйверов через Центр обновлений
 reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate" /v ExcludeWUDriversInQualityUpdate /t REG_DWORD /d 1 /f
 # Отключаем поиск драйверов в Центре обновлений
