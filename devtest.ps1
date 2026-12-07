@@ -37,7 +37,6 @@ Set-CimInstance -InputObject $cs -Property @{AutomaticManagedPagefile=$true}
 # ============================================
 # 3. НАСТРОЙКИ ИНТЕРФЕЙСА (HKCU)
 # ============================================
-REG DELETE "HKCU\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}" /f
 reg add "HKCU\Control Panel\Desktop" /v HungAppTimeout /t REG_SZ /d "1000" /f
 reg add "HKCU\Control Panel\Desktop" /v ForegroundFlashCount /t REG_DWORD /d 9999 /f
 reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" /v ShowSecondsInSystemClock /t REG_DWORD /d 1 /f
