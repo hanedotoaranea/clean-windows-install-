@@ -29,15 +29,24 @@ reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU" /v "NoAutoUp
 reg add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\Maintenance" /v "MaintenanceDisabled" /t REG_DWORD /d 1 /f
 reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AdvertisingInfo" /v "Enabled" /t REG_DWORD /d 0 /f
 reg add "HKEY_CURRENT_USER\Software\Policies\Microsoft\Dsh" /v "AllowWidgets" /t REG_DWORD /d 1 /f
+# Включите автоматическое управление размером файла подкачки
+$cs = Get-CimInstance -ClassName Win32_ComputerSystem
+Set-CimInstance -InputObject $cs -Property @{AutomaticManagedPagefile=$true}
+# Включите автоматическое управление размером файла подкачки конец
 
 # ============================================
 # 3. НАСТРОЙКИ ИНТЕРФЕЙСА (HKCU)
 # ============================================
-REG DELETE "HKCU\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}" /f
 reg add "HKCU\Control Panel\Desktop" /v HungAppTimeout /t REG_SZ /d "1000" /f
 reg add "HKCU\Control Panel\Desktop" /v ForegroundFlashCount /t REG_DWORD /d 9999 /f
 reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" /v ShowSecondsInSystemClock /t REG_DWORD /d 1 /f
 REG ADD "HKCU\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32" /f /ve
+# Screen tint
+New-Item -Path "HKCU:\Software\Microsoft\ScreenTint" -Force | Out-Null
+Set-ItemProperty -Path "HKCU:\Software\Microsoft\ScreenTint" -Name "TintType" -Value 2 -Type DWord -Force
+Set-ItemProperty -Path "HKCU:\Software\Microsoft\ScreenTint" -Name "Active" -Value 1 -Type DWord -Force
+Set-ItemProperty -Path "HKCU:\Software\Microsoft\ScreenTint" -Name "TintType" -Value 2 -Type DWord -Force; Set-ItemProperty -Path "HKCU:\Software\Microsoft\ScreenTint" -Name "Active" -Value 1 -Type DWord -Force
+# Screen tint конец
 
 # ============================================
 # 4. ТЕЛЕМЕТРИЯ И КОНФИДЕНЦИАЛЬНОСТЬ (HKCU)
@@ -55,6 +64,14 @@ reg add "HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\BackgroundAccessApplicat
 reg add "HKCU\SOFTWARE\Microsoft\InputPersonalization" /v RestrictImplicitTextCollection /t REG_DWORD /d 1 /f
 reg add "HKCU\SOFTWARE\Microsoft\InputPersonalization" /v RestrictImplicitInkCollection /t REG_DWORD /d 1 /f
 reg add "HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\ActivityFeed" /v EnableActivityFeed /t REG_DWORD /d 0 /f
+# 1. Отключить задачу планировщика (источник процесса CompatTelRunner.exe)
+Disable-ScheduledTask -TaskPath "\Microsoft\Windows\Application Experience\" -TaskName "Microsoft Compatibility Appraiser"
+# 2. Остановить и отключить службу телеметрии
+Stop-Service -Name "DiagTrack" -Force -ErrorAction SilentlyContinue
+Set-Service -Name "DiagTrack" -StartupType Disabled
+# 3. Установить минимальный уровень телеметрии в реестре (0 = Security/Off, 1 = Basic/Required)
+New-Item -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\DataCollection" -Force | Out-Null
+Set-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\DataCollection" -Name "AllowTelemetry" -Value 0 -Type DWord
 
 # ============================================
 # 5. ЗАПРЕТ ДОСТУПА ПРИЛОЖЕНИЙ
@@ -89,9 +106,17 @@ reg add "HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\
 reg add "HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\videos" /v "Value" /t REG_SZ /d "Deny" /f
 reg add "HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\fileSystem" /v "Value" /t REG_SZ /d "Deny" /f
 
+# Отключение Edge (актуальные политики Chromium)
+reg add "HKLM\SOFTWARE\Policies\Microsoft\Edge" /v AutoImportAtFirstRun /t REG_DWORD /d 4 /f
+reg add "HKLM\SOFTWARE\Policies\Microsoft\Edge" /v ImportFavorites /t REG_DWORD /d 0 /f
+reg add "HKLM\SOFTWARE\Policies\Microsoft\Edge" /v HideFirstRunExperience /t REG_DWORD /d 1 /f
+reg add "HKLM\SOFTWARE\Policies\Microsoft\Edge" /v StartupBoostEnabled /t REG_DWORD /d 0 /f
+reg add "HKLM\SOFTWARE\Policies\Microsoft\Edge" /v BackgroundModeEnabled /t REG_DWORD /d 0 /f
+reg add "HKLM\SOFTWARE\Policies\Microsoft\Edge" /v LaunchEdgeOnWindowsStartupEnabled /t REG_DWORD /d 0 /f
+# Отключение Edge конец
+
 # ============================================
 # 6. ОТКЛЮЧЕНИЕ СЛУЖБ
-# ИСПРАВЛЕНО: manual заменено на demand, удалены пустые строки
 # ============================================
 sc.exe config "AMD Crash Defender Service" start= demand
 sc.exe stop "AMD Crash Defender Service"
@@ -276,6 +301,9 @@ sc.exe stop SstpSvc
 sc.exe config LanmanWorkstation start= demand
 sc.exe stop LanmanWorkstation
 
+sc.exe config ndu start= auto
+Set-Service -Name ndu -StartupType Automatic
+
 # ============================================
 # 7. ЗАДАНИЯ ПЛАНИРОВЩИКА
 # ============================================
@@ -296,6 +324,7 @@ powershell -Command "Get-AppxPackage *Windows.DevHome* | Remove-AppxPackage -Err
 powershell -Command "Get-AppxPackage -AllUsers *windowsphone* | Remove-AppxPackage -ErrorAction SilentlyContinue"
 powershell -Command "Get-AppxPackage *windowsphone* | Remove-AppxPackage -ErrorAction SilentlyContinue"
 powershell -Command "Get-AppxPackage *Microsoft.YourPhone* | Remove-AppxPackage -ErrorAction SilentlyContinue"
+
 # Отключаем скачивание драйверов через Центр обновлений
 reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate" /v ExcludeWUDriversInQualityUpdate /t REG_DWORD /d 1 /f
 # Отключаем поиск драйверов в Центре обновлений
@@ -303,3 +332,14 @@ reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\DriverSearching" /v Sear
 reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows\DriverSearching" /v SearchOrderConfig /t REG_DWORD /d 0 /f
 # Отключаем автоматический поиск драйверов через интернет
 reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Device Metadata" /v PreventDeviceMetadataFromNetwork /t REG_DWORD /d 1 /f
+
+
+
+
+
+
+
+
+
+
+
